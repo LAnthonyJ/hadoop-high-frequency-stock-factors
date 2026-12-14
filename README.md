@@ -65,10 +65,21 @@ Use a fresh output directory for each run. The driver writes `MMDD.csv` with a `
 
 For other inputs, preserve the [sample’s positional CSV layout](examples/snapshots.csv), including the field after level five. The parser reads five bid-price, bid-size, ask-price, ask-size groups and uses the comma after the last size as its delimiter.
 
+## Check the output without Hadoop
+
+Run `python examples/check.py` from the repository root. The [independent Python calculation](examples/check.py) reads the four snapshots in memory and checks all **40 values** in the [expected CSV](examples/0106.csv) to within 1e-9. It tests the formulas, including differences between successive market means. It does not benchmark the cluster or establish full-data parity.
+
 ## Course results
 
 ![Side-by-side pipelines. The full-sort baseline shuffles 7.2 million detail records and takes over 100 seconds. Single-pass aggregation combines sums and counts locally, shuffles partial results, then computes timestamp means and changes in 24 seconds end to end.](docs/images/shuffle-comparison.png)
 
 In the original pseudo-distributed Docker experiment, the full-sort baseline sent **7.2 million detail records** into the shuffle and took **more than 100 seconds** end to end. The final single-job design finished in **24 seconds** in that environment. These figures come from the course evaluation. The four-row example above demonstrates correctness on a small input. [Technical report, §6.1 (PDF, Chinese)](docs/report.pdf)
+
+| Original Docker run | Full sort | Single pass |
+|---|---|---|
+| Sent through shuffle | 7.2 million detail records | Partial sums and counts |
+| End-to-end runtime | Over 100 s | 24 s |
+
+The record count describes mapper output in the baseline. The timing includes the whole job on the course setup. Retaining counts when merging partial sums keeps heavily populated partitions from being underweighted.
 
 [Assignment brief (PDF)](docs/assignment.pdf) · [Architecture slides (PowerPoint, Chinese)](docs/%E9%AB%98%E9%A2%91%E6%95%B0%E6%8D%AE%E9%87%8F%E5%8C%96%E5%9B%A0%E5%AD%90%E5%88%86%E5%B8%83%E5%BC%8F%E8%AE%A1%E7%AE%97%E6%9E%B6%E6%9E%84.pptx) · [Job configuration and CSV writer](src/main/java/driver/MainDriver.java)
